@@ -20,6 +20,22 @@ import { existsSync, writeFileSync } from 'node:fs'
 const CALL_TIMEOUT_MS = 30_000
 
 /**
+ * Runs in every new document before the page's own scripts. Chrome reports `navigator.webdriver`
+ * as true when it is driven over the debugging protocol, which is the first thing a bot check
+ * reads; the launch flag disables the blink feature, and this makes the property look like a
+ * normal browser even if a future Chrome version reports it another way.
+ */
+const STEALTH_INIT = `(() => {
+  try {
+    Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => undefined, configurable: true })
+  } catch {}
+  try {
+    if (!window.chrome) Object.defineProperty(window, 'chrome', { value: { runtime: {} }, configurable: true })
+  } catch {}
+})()`
+
+
+/**
  * A page target, attached to the browser's connection.
  *
  * `send` names the session on every call: the browser socket carries several pages at once, and a call
@@ -305,6 +321,9 @@ export class Page {
     await this.send('Network.enable')
     await this.send('Log.enable')
     await this.send('DOM.enable')
+    // before any navigation: a document that has already run its checks cannot be fixed afterwards
+    const stealth = await this.send('Page.addScriptToEvaluateOnNewDocument', { source: STEALTH_INIT })
+    this.initScripts.push(stealth.result.identifier)
   }
 
   /** The current document's title and URL, read from the page rather than remembered. */

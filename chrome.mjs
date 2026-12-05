@@ -675,6 +675,7 @@ async function startOnce(executable, options) {
   const args = [
     ...(options.headless === true ? ['--headless=new'] : ['--new-window']),
     '--disable-gpu',
+    '--disable-blink-features=AutomationControlled',
     '--no-first-run',
     '--no-default-browser-check',
     '--hide-crash-restore-bubble',

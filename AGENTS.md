@@ -46,3 +46,18 @@ _verifiers_/browser-session/verify.sh                  # headless Chrome
 
 Run the component suite with the real node binary and a scratch home when it must not touch your profiles:
 `HOME=/tmp/scratch "$(node -p process.execPath)" --test ...`.
+
+## Bot checks (Cloudflare and similar)
+
+A page that says "Just a moment...", "Verify you are human" or "Checking your browser" is a bot
+challenge. The two causes we have actually seen:
+
+1. `navigator.webdriver` is true because Chrome is driven over the debugging protocol. The launch
+   now passes `--disable-blink-features=AutomationControlled`, and `page.mjs` installs a
+   new-document script that hides the property; do not remove either.
+2. The profile has no cookies or history. Use the persistent default profile, log in once by hand
+   (the window is visible), and reuse it. A fresh profile looks like a new machine to the challenge.
+
+When a challenge still appears: do not reload in a loop. Wait 10-20 s; if it persists, leave the
+page open, stop automating, and ask the user to complete it once in the visible window. The
+clearance cookie then persists in the profile.
